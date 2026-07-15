@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Job Market Visualizer</title>
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #0a0a0f;
+  --bg2: #12121a;
+  --fg: #e0e0e8;
+  --fg2: #888894;
+  --border: rgba(255,255,255,0.08);
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+}
+
+#wrapper {
+  max-width: 1400px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* ── Header: title bar ── */
+#header {
+  padding: 16px 24px 12px;
+}
+
+.title-bar {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.title-bar h1 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.title-bar .subtitle {
+  font-size: 13px;
+  color: var(--fg2);
+}
+.title-bar a {
+  font-size: 12px;
+  color: var(--fg2);
+  text-decoration: none;
+  margin-left: auto;
+}
+.title-bar a:hover { text-decoration: underline; }
+
+.intro-collapsed {
+  font-size: 13px;
+  color: var(--fg2);
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+.intro-collapsed summary {
+  cursor: pointer;
+  user-select: none;
+  color: var(--fg2);
+  font-size: 12px;
+}
+.intro-collapsed summary:hover { color: var(--fg); }
+.intro-collapsed .detail-content {
+  margin-top: 10px;
+  padding: 12px 16px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.intro-collapsed .detail-content p { margin-bottom: 8px; }
+.intro-collapsed .detail-content p:last-child { margin-bottom: 0; }
+.intro-collapsed .detail-content a { color: var(--fg2); }
+.intro-collapsed .detail-content b { color: var(--fg); font-weight: 600; }
+.intro-collapsed .prompt-box {
+  margin-top: 8px;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-family: 'SF Mono', 'Menlo', 'Consolas', monospace;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--fg2);
+  max-height: 200px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ── Controls bar ── */
+.controls-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 24px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.015);
+  flex-wrap: wrap;
+}
+
+.color-toggle {
+  display: flex;
+  gap: 3px;
+}
+.color-toggle button {
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg2);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.color-toggle button.active {
+  background: rgba(255,255,255,0.08);
+  color: var(--fg);
+  border-color: rgba(255,255,255,0.2);
+}
+.color-toggle button:hover:not(.active) {
+  background: rgba(255,255,255,0.04);
+}
+
+.gradient-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--fg2);
+}
+.gradient-legend canvas { border-radius: 2px; }
+
+.country-toggle {
+  display: flex;
+  gap: 3px;
+}
+.country-toggle button {
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg2);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.country-toggle button.active {
+  background: rgba(255,255,255,0.08);
+  color: var(--fg);
+  border-color: rgba(255,255,255,0.2);
+}
+.country-toggle button:hover:not(.active) {
+  background: rgba(255,255,255,0.04);
+}
+
+.country-toggle button:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.controls-spacer { flex: 1; }
+
+.view-toggle {
+  display: flex;
+  gap: 3px;
+}
+.view-toggle button {
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg2);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.view-toggle button.active {
+  background: rgba(255,255,255,0.08);
+  color: var(--fg);
+  border-color: rgba(255,255,255,0.2);
+}
+.view-toggle button:hover:not(.active) {
+  background: rgba(255,255,255,0.04);
+}
+
+#searchInput {
+  padding: 5px 12px;
+  font-size: 12px;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 4px;
+  background: rgba(255,255,255,0.04);
+  color: var(--fg);
+  outline: none;
+  width: 180px;
+}
+#searchInput:focus {
+  border-color: rgba(255,255,255,0.25);
+  background: rgba(255,255,255,0.07);
+}
+#searchInput::placeholder { color: var(--fg2); }
+
+/* ── Stats panel ── */
+.stats-panel {
+  display: grid;
+  grid-template-columns: auto repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px 24px;
+  padding: 12px 24px;
+  align-items: start;
+}
+
+.stat-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.stat-section h3 {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg2);
+}
+.stat-big {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.stat-label {
+  font-size: 10px;
+  color: var(--fg2);
+}
+
+.tier-bar { display: flex; flex-direction: column; gap: 2px; }
+.tier-row { display: flex; align-items: center; gap: 5px; font-size: 11px; }
+.tier-color { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+.tier-name { flex: 1; color: var(--fg2); white-space: nowrap; }
+.tier-jobs { text-align: right; white-space: nowrap; }
+.tier-pct { text-align: right; width: 28px; color: var(--fg2); font-size: 10px; }
+
+.histogram { display: flex; align-items: flex-end; gap: 2px; height: 40px; }
+.histogram .bar { flex: 1; border-radius: 1px 1px 0 0; min-height: 1px; }
+.hist-labels { display: flex; justify-content: space-between; font-size: 9px; color: var(--fg2); margin-top: 2px; }
+
+.hbar-chart { display: flex; flex-direction: column; gap: 2px; }
+.hbar-row { display: flex; align-items: center; gap: 5px; font-size: 11px; }
+.hbar-label { width: 68px; flex-shrink: 0; color: var(--fg2); font-size: 10px; text-align: right; }
+.hbar-track { flex: 1; height: 10px; background: rgba(255,255,255,0.04); border-radius: 2px; overflow: hidden; min-width: 30px; }
+.hbar-fill { height: 100%; border-radius: 2px; }
+.hbar-val { width: 28px; flex-shrink: 0; font-size: 10px; color: var(--fg); text-align: right; }
+
+/* ── Table view ── */
+#tableView {
+  display: none;
+  padding: 0 24px 40px;
+  overflow-x: auto;
+}
+#tableView table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+#tableView th {
+  text-align: left;
+  padding: 8px 10px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fg2);
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+#tableView th:hover { color: var(--fg); }
+#tableView th.sorted-asc::after { content: " \u25B2"; }
+#tableView th.sorted-desc::after { content: " \u25BC"; }
+#tableView td {
+  padding: 6px 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+  white-space: nowrap;
+}
+#tableView tr:hover td { background: rgba(255,255,255,0.03); }
+#tableView .col-title { white-space: normal; min-width: 180px; }
+#tableView .col-num { text-align: right; }
+#tableView .exposure-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* ── Canvas ── */
+canvas#canvas {
+  display: block;
+  cursor: default;
+}
+
+/* ── Tooltip ── */
+#tooltip {
+  position: fixed;
+  pointer-events: none;
+  background: var(--bg2);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  max-width: 340px;
+  opacity: 0;
+  transition: opacity 0.12s;
+  z-index: 20;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+}
+#tooltip.visible { opacity: 1; }
+#tooltip .tt-title { font-weight: 600; font-size: 14px; margin-bottom: 6px; color: #fff; }
+#tooltip .tt-exposure { font-size: 12px; margin-bottom: 8px; }
+#tooltip .tt-stats { display: grid; grid-template-columns: auto auto; gap: 2px 12px; font-size: 12px; }
+#tooltip .tt-stats .label { color: var(--fg2); }
+#tooltip .tt-stats .value { color: var(--fg); text-align: right; }
+#tooltip .tt-rationale { font-size: 11px; color: var(--fg2); margin-top: 8px; line-height: 1.4; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px; }
+</style>
+</head>
+<body>
+
+<div id="wrapper">
+<div id="header">
+  <div class="title-bar">
+    <h1>Job Market Visualizer</h1>
+    <span class="subtitle" id="subtitleText">342 occupations &middot; 143M jobs &middot; BLS Occupational Outlook Handbook</span>
+    <a href="https://github.com/karpathy/jobs">GitHub</a>
+  </div>
+  <details class="intro-collapsed">
+    <summary>About this tool &amp; methodology</summary>
+    <div class="detail-content">
+      <p>Each rectangle's <b>area</b> is proportional to total employment. <b>Color</b> shows the selected metric. Click any tile to view its full BLS page.</p>
+      <p><b>LLM-powered coloring:</b> The source code includes a pipeline for writing custom LLM prompts to score and color occupations by any criteria. The "Digital AI Exposure" layer estimates how much current AI will reshape each occupation. You could write a different prompt for any question (robotics exposure, offshoring risk, climate impact) and re-run the pipeline.</p>
+      <p><b>Caveat:</b> AI Exposure scores are rough LLM estimates (Gemini Flash). A high score does not predict the job will disappear &mdash; it means AI is transforming the work. Scores don't account for demand elasticity, regulatory barriers, or social preferences.</p>
+      <details style="margin-top:8px;">
+        <summary>View scoring prompt</summary>
+        <div class="prompt-box">You are an expert analyst evaluating how exposed different occupations are to AI. You will be given a detailed description of an occupation from the Bureau of Labor Statistics.
+
+Rate the occupation's overall AI Exposure on a scale from 0 to 10.
+
+AI Exposure measures: how much will AI reshape this occupation? Consider both direct effects (AI automating tasks currently done by humans) and indirect effects (AI making each worker so productive that fewer are needed).
+
+A key signal is whether the job's work product is fundamentally digital. If the job can be done entirely from a home office on a computer — writing, coding, analyzing, communicating — then AI exposure is inherently high (7+), because AI capabilities in digital domains are advancing rapidly.
+
+Anchors: 0-1 Minimal (roofer, landscaper) | 2-3 Low (electrician, plumber) | 4-5 Moderate (nurse, police) | 6-7 High (teacher, accountant) | 8-9 Very high (developer, designer) | 10 Maximum (data entry, telemarketer)
+
+Respond with ONLY: {"exposure": &lt;0-10&gt;, "rationale": "&lt;2-3 sentences&gt;"}</div>
+      </details>
+    </div>
+  </details>
+</div>
+
+<div class="controls-bar">
+  <div class="country-toggle" id="countryToggle">
+    <button data-country="us" class="active">🇺🇸 US</button>
+    <button data-country="uk">🇬🇧 UK</button>
+    <button data-country="ca" disabled>🇨🇦 CA</button>
+    <button data-country="au" disabled>🇦🇺 AU</button>
+  </div>
+  <div class="color-toggle" id="colorToggle">
+    <button data-mode="outlook" class="active">Outlook</button>
+    <button data-mode="pay">Median Pay</button>
+    <button data-mode="education">Education</button>
+    <button data-mode="exposure">AI Exposure</button>
+  </div>
+  <div class="gradient-legend">
+    <span id="legendLow">Declining</span>
+    <canvas id="gradientLegend" width="80" height="8"></canvas>
+    <span id="legendHigh">Growing</span>
+  </div>
+  <div class="controls-spacer"></div>
+  <div class="view-toggle" id="viewToggle">
+    <button data-view="treemap" class="active">Treemap</button>
+    <button data-view="table">Table</button>
+  </div>
+  <input type="text" id="searchInput" placeholder="Search occupations..." />
+</div>
+
+<div class="stats-panel">
+  <div class="stat-section">
+    <h3>Total jobs</h3>
+    <div class="stat-big" id="statTotalJobs">&mdash;</div>
+  </div>
+  <div class="stat-section" id="block2"></div>
+  <div class="stat-section" id="block3"></div>
+  <div class="stat-section" id="block4"></div>
+  <div class="stat-section" id="block5"></div>
+  <div class="stat-section" id="block6"></div>
+  <div class="stat-section" id="block7"></div>
+  <div class="stat-section" id="block8"></div>
+</div>
+
+<canvas id="canvas"></canvas>
+<div id="tableView"></div>
+</div>
+
+<div id="tooltip">
+  <div class="tt-title"></div>
+  <div class="tt-exposure"></div>
+  <div class="tt-stats"></div>
+  <div class="tt-rationale"></div>
+</div>
+
+<script>
+
+// ── Color scales ────────────────────────────────────────────────────────
+
+let colorMode = "outlook";
+let searchQuery = "";
+let currentCountry = "us";
+let currentView = "treemap";
+let tableSortCol = "jobs";
+let tableSortDir = "desc";
+
+const COUNTRY_CONFIG = {
+  us: {
+    file: "data.json",
+    currency: "$",
+    subtitle: "342 occupations \u00b7 143M jobs \u00b7 BLS Occupational Outlook Handbook",
+    layers: ["outlook", "pay", "education", "exposure"],
+  },
+  uk: {
+    file: "data_uk.json",
+    currency: "\u00a3",
+    subtitle: "~370 occupations \u00b7 ONS ASHE + SOC 2020",
+    layers: ["pay", "exposure"],
+  },
+};
+
+function boostContrast(t) {
+  const c = (t - 0.5) * 2;
+  const b = Math.sign(c) * Math.pow(Math.abs(c), 0.55);
+  return b / 2 + 0.5;
+}
+
+function greenRedCSS(t, alpha) {
+  t = boostContrast(Math.max(0, Math.min(1, t)));
+  let r, g, b;
+  if (t < 0.5) {
+    const s = t / 0.5;
+    r = Math.round(30 + s * 200);
+    g = Math.round(180 - s * 20);
+    b = Math.round(40 - s * 20);
+  } else {
+    const s = (t - 0.5) / 0.5;
+    r = Math.round(230 + s * 25);
+    g = Math.round(160 - s * 130);
+    b = Math.round(20 - s * 5);
+  }
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+const EDU_LEVELS = [
+  "No formal educational credential",
+  "High school diploma or equivalent",
+  "Postsecondary nondegree award",
+  "Some college, no degree",
+  "Associate's degree",
+  "Bachelor's degree",
+  "Master's degree",
+  "Doctoral or professional degree",
+];
+
+// Color for a normalized value (0=green, 1=red). Flip for "good=green" metrics.
+function outlookColor(v, a) {
+  if (v == null) return `rgba(128,128,128,${a})`;
+  return greenRedCSS(1 - Math.max(0, Math.min(1, (v + 12) / 24)), a);
+}
+function payColor(v, a) {
+  if (v == null) return `rgba(128,128,128,${a})`;
+  const t = 1 - (Math.log(Math.max(25000, Math.min(250000, v))) - Math.log(25000)) / (Math.log(250000) - Math.log(25000));
+  return greenRedCSS(t, a);
+}
+function eduColor(idx, a) {
+  if (idx < 0) return `rgba(128,128,128,${a})`;
+  return greenRedCSS(1 - idx / (EDU_LEVELS.length - 1), a);
+}
+function exposureColor(v, a) {
+  if (v == null) return `rgba(128,128,128,${a})`;
+  return greenRedCSS(v / 10, a);
+}
+
+function tileColorCSS(d, alpha) {
+  if (colorMode === "exposure") return exposureColor(d.exposure, alpha);
+  if (colorMode === "outlook") return outlookColor(d.outlook, alpha);
+  if (colorMode === "pay") return payColor(d.pay, alpha);
+  if (colorMode === "education") {
+    return eduColor(EDU_LEVELS.indexOf(d.education), alpha);
+  }
+  return `rgba(128,128,128,${alpha})`;
+}
+
+function tileSubInfo(r) {
+  if (colorMode === "exposure") {
+    return (r.exposure != null ? r.exposure + "/10" : "") +
+           (r.jobs ? " \u00b7 " + formatNumber(r.jobs) + " jobs" : "");
+  }
+  if (colorMode === "outlook") {
+    const o = r.outlook != null ? (r.outlook > 0 ? "+" : "") + r.outlook + "%" : "";
+    return o + (r.jobs ? " \u00b7 " + formatNumber(r.jobs) + " jobs" : "");
+  }
+  if (colorMode === "pay") {
+    return (r.pay != null ? formatPay(r.pay) : "") +
+           (r.jobs ? " \u00b7 " + formatNumber(r.jobs) + " jobs" : "");
+  }
+  if (colorMode === "education") {
+    const short = {
+      "No formal educational credential": "No formal",
+      "High school diploma or equivalent": "HS diploma",
+      "Postsecondary nondegree award": "Postsecondary",
+      "Some college, no degree": "Some college",
+      "Associate's degree": "Associate's",
+      "Bachelor's degree": "Bachelor's",
+      "Master's degree": "Master's",
+      "Doctoral or professional degree": "Doctoral/Prof",
+    }[r.education] || "";
+    return short + (r.jobs ? " \u00b7 " + formatNumber(r.jobs) + " jobs" : "");
+  }
+  return "";
+}
+
+// ── Squarified treemap layout ──────────────────────────────────────────
+
+function squarify(items, x, y, w, h) {
+  if (items.length === 0) return [];
+  if (items.length === 1) return [{ ...items[0], rx: x, ry: y, rw: w, rh: h }];
+  const total = items.reduce((s, d) => s + d.value, 0);
+  if (total === 0) return [];
+  const results = [];
+  let remaining = [...items], cx = x, cy = y, cw = w, ch = h;
+  while (remaining.length > 0) {
+    const remTotal = remaining.reduce((s, d) => s + d.value, 0);
+    const vertical = cw >= ch;
+    const side = vertical ? ch : cw;
+    let row = [remaining[0]], rowSum = remaining[0].value;
+    for (let i = 1; i < remaining.length; i++) {
+      const candidate = [...row, remaining[i]];
+      const candidateSum = rowSum + remaining[i].value;
+      if (worstAspect(candidate, candidateSum, side, remTotal, vertical ? cw : ch) <
+          worstAspect(row, rowSum, side, remTotal, vertical ? cw : ch)) {
+        row = candidate; rowSum = candidateSum;
+      } else break;
+    }
+    const rowFraction = rowSum / remTotal;
+    const rowThickness = vertical ? cw * rowFraction : ch * rowFraction;
+    let offset = 0;
+    for (const item of row) {
+      const itemFraction = item.value / rowSum;
+      const itemLength = side * itemFraction;
+      if (vertical) results.push({ ...item, rx: cx, ry: cy + offset, rw: rowThickness, rh: itemLength });
+      else results.push({ ...item, rx: cx + offset, ry: cy, rw: itemLength, rh: rowThickness });
+      offset += itemLength;
+    }
+    if (vertical) { cx += rowThickness; cw -= rowThickness; }
+    else { cy += rowThickness; ch -= rowThickness; }
+    remaining = remaining.slice(row.length);
+  }
+  return results;
+}
+
+function worstAspect(row, rowSum, side, totalArea, availableExtent) {
+  const rowExtent = availableExtent * (rowSum / totalArea);
+  if (rowExtent === 0) return Infinity;
+  let worst = 0;
+  for (const item of row) {
+    const itemLen = side * (item.value / rowSum);
+    if (itemLen === 0) continue;
+    const aspect = Math.max(rowExtent / itemLen, itemLen / rowExtent);
+    if (aspect > worst) worst = aspect;
+  }
+  return worst;
+}
+
+// ── Rendering ──────────────────────────────────────────────────────────
+
+let data = [];
+let rects = [];
+let hovered = null;
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+let dpr = window.devicePixelRatio || 1;
+const MARGIN = 12, GAP = 1.5;
+
+function layout() {
+  const wrapper = document.getElementById("wrapper");
+  const w = wrapper.clientWidth;
+  const h = Math.round(w * 0.6);
+  canvas.width = w * dpr; canvas.height = h * dpr;
+  canvas.style.width = w + "px"; canvas.style.height = h + "px";
+  const tx = MARGIN, ty = MARGIN, tw = w - MARGIN * 2, th = h - MARGIN * 2;
+  const byCategory = {};
+  for (const d of data) { if (!byCategory[d.category]) byCategory[d.category] = []; byCategory[d.category].push(d); }
+  const categories = Object.keys(byCategory).map(cat => ({
+    cat, items: byCategory[cat].sort((a, b) => (b.jobs || 0) - (a.jobs || 0)),
+    value: byCategory[cat].reduce((s, d) => s + (d.jobs || 1), 0),
+  })).sort((a, b) => b.value - a.value);
+  const catRects = squarify(categories, tx, ty, tw, th);
+  rects = [];
+  for (const cr of catRects) {
+    const items = cr.items.map(d => ({ ...d, value: d.jobs || 1 }));
+    const innerRects = squarify(items, cr.rx + GAP, cr.ry + GAP, cr.rw - GAP * 2, cr.rh - GAP * 2);
+    for (const ir of innerRects) rects.push(ir);
+  }
+}
+
+function draw() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#0a0a0f";
+  ctx.fillRect(0, 0, canvas.width / dpr, canvas.height / dpr);
+  for (const r of rects) {
+    const isHovered = r === hovered;
+    const matchesSearch = !searchQuery || r.title.toLowerCase().includes(searchQuery) || (r.category && r.category.toLowerCase().includes(searchQuery));
+    const dimmed = searchQuery && !matchesSearch;
+    const g = GAP / 2, rx = r.rx + g, ry = r.ry + g, rw = r.rw - g * 2, rh = r.rh - g * 2;
+    if (rw <= 0 || rh <= 0) continue;
+    ctx.fillStyle = tileColorCSS(r, dimmed ? 0.12 : (isHovered ? 0.8 : 0.5));
+    ctx.fillRect(rx, ry, rw, rh);
+    if (isHovered && !dimmed) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(rx, ry, rw, rh); }
+    if (rw > 50 && rh > 18) {
+      ctx.save(); ctx.beginPath(); ctx.rect(rx + 4, ry + 2, rw - 8, rh - 4); ctx.clip();
+      const fontSize = Math.min(13, Math.max(9, Math.min(rw / 10, rh / 3)));
+      ctx.font = `500 ${fontSize}px -apple-system, system-ui, sans-serif`;
+      ctx.fillStyle = dimmed ? "rgba(255,255,255,0.2)" : (isHovered ? "#fff" : "rgba(255,255,255,0.85)");
+      ctx.textBaseline = "top";
+      ctx.fillText(r.title, rx + 5, ry + 4);
+      if (rh > 34 && rw > 60) {
+        ctx.font = `400 ${Math.max(8, fontSize - 2)}px -apple-system, system-ui, sans-serif`;
+        ctx.fillStyle = dimmed ? "rgba(255,255,255,0.1)" : "rgba(255,255,255,0.5)";
+        ctx.fillText(tileSubInfo(r), rx + 5, ry + 4 + fontSize + 2);
+      }
+      ctx.restore();
+    }
+  }
+}
+
+function hitTest(mx, my) {
+  const rect = canvas.getBoundingClientRect();
+  const cx = mx - rect.left, cy = my - rect.top;
+  for (let i = rects.length - 1; i >= 0; i--) {
+    const r = rects[i];
+    if (cx >= r.rx && cx < r.rx + r.rw && cy >= r.ry && cy < r.ry + r.rh) return r;
+  }
+  return null;
+}
+
+function formatNumber(n) {
+  if (n == null) return "\u2014";
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
+  if (n >= 1e3) return Math.round(n / 1e3) + "K";
+  return n.toLocaleString();
+}
+function formatPay(n) {
+  if (n == null) return "\u2014";
+  const sym = COUNTRY_CONFIG[currentCountry].currency;
+  return sym + n.toLocaleString();
+}
+
+function tooltipHighlight(d) {
+  if (colorMode === "exposure") {
+    const v = d.exposure;
+    if (v == null) return "";
+    const color = exposureColor(v, 1);
+    return `<span style="color:${color};font-weight:600;">Digital AI Exposure: ${v}/10</span>` +
+      `<div style="margin-top:3px;height:4px;background:rgba(255,255,255,0.08);border-radius:2px;">` +
+      `<div style="height:100%;width:${v * 10}%;background:${color};border-radius:2px;"></div></div>`;
+  } else if (colorMode === "outlook") {
+    const v = d.outlook;
+    if (v == null) return "";
+    const color = outlookColor(v, 1);
+    return `<span style="color:${color};font-weight:600;">Outlook: ${v > 0 ? '+' : ''}${v}%</span>` +
+      (d.outlook_desc ? ` <span style="color:var(--fg2);">(${d.outlook_desc})</span>` : '') +
+      `<div style="margin-top:3px;height:4px;background:rgba(255,255,255,0.08);border-radius:2px;">` +
+      `<div style="height:100%;width:${Math.min(100, Math.max(0, (v + 10) / 30 * 100))}%;background:${color};border-radius:2px;"></div></div>`;
+  } else if (colorMode === "pay") {
+    const v = d.pay;
+    if (v == null) return "";
+    const color = payColor(v, 1);
+    return `<span style="color:${color};font-weight:600;">Median Pay: ${formatPay(v)}</span>` +
+      `<div style="margin-top:3px;height:4px;background:rgba(255,255,255,0.08);border-radius:2px;">` +
+      `<div style="height:100%;width:${Math.min(100, v / 150000 * 100)}%;background:${color};border-radius:2px;"></div></div>`;
+  } else if (colorMode === "education") {
+    const edu = d.education || "";
+    const idx = EDU_LEVELS.indexOf(edu);
+    const color = idx >= 0 ? eduColor(idx, 1) : "var(--fg)";
+    return `<span style="color:${color};font-weight:600;">Education: ${edu || '\u2014'}</span>`;
+  }
+  return "";
+}
+
+function showTooltip(d, mx, my) {
+  const tt = document.getElementById("tooltip");
+  tt.querySelector(".tt-title").textContent = d.title;
+  tt.querySelector(".tt-exposure").innerHTML = tooltipHighlight(d);
+  tt.querySelector(".tt-stats").innerHTML = `
+    <span class="label">Median pay</span><span class="value">${formatPay(d.pay)}</span>
+    <span class="label">Jobs (2024)</span><span class="value">${formatNumber(d.jobs)}</span>
+    <span class="label">Outlook</span><span class="value">${d.outlook != null ? d.outlook + '%' : '\u2014'} ${d.outlook_desc ? '(' + d.outlook_desc + ')' : ''}</span>
+    <span class="label">Education</span><span class="value">${d.education || '\u2014'}</span>`;
+  tt.querySelector(".tt-rationale").textContent = colorMode === "exposure" ? (d.exposure_rationale || "") : "";
+  let tx = mx + 16, ty = my - 16;
+  if (tx + 340 > window.innerWidth) tx = mx - 356;
+  if (ty < 10) ty = my + 16;
+  if (ty + 200 > window.innerHeight) ty = my - 200;
+  tt.style.left = tx + "px"; tt.style.top = ty + "px";
+  tt.classList.add("visible");
+}
+function hideTooltip() { document.getElementById("tooltip").classList.remove("visible"); }
+
+// ── Shared stat data ────────────────────────────────────────────────────
+
+const PAY_BANDS = [
+  { label: "<$35K", min: 0, max: 35000 },
+  { label: "$35\u201350K", min: 35000, max: 50000 },
+  { label: "$50\u201375K", min: 50000, max: 75000 },
+  { label: "$75\u2013100K", min: 75000, max: 100000 },
+  { label: "$100K+", min: 100000, max: Infinity },
+];
+
+const EDU_GROUPS = [
+  { label: "No degree/HS", match: ["No formal educational credential", "High school diploma or equivalent"] },
+  { label: "Postsec/Assoc", match: ["Postsecondary nondegree award", "Some college, no degree", "Associate's degree"] },
+  { label: "Bachelor's", match: ["Bachelor's degree"] },
+  { label: "Master's", match: ["Master's degree"] },
+  { label: "Doctoral/Prof", match: ["Doctoral or professional degree"] },
+];
+
+const OUTLOOK_TIERS = [
+  { label: "Declining (<0%)", min: -Infinity, max: -1 },
+  { label: "Slow (0\u20133%)", min: 0, max: 3 },
+  { label: "Average (4\u20137%)", min: 4, max: 7 },
+  { label: "Fast (8\u201314%)", min: 8, max: 14 },
+  { label: "Much faster (15%+)", min: 15, max: Infinity },
+];
+
+// Weighted avg of metric across a set of group filters
+function weightedAvgByGroups(groups, filterFn, metricFn) {
+  return groups.map(g => {
+    let wS = 0, wC = 0;
+    for (const d of data) {
+      const v = metricFn(d);
+      if (v != null && d.jobs && filterFn(d, g)) { wS += v * d.jobs; wC += d.jobs; }
+    }
+    return { ...g, avg: wC > 0 ? wS / wC : 0, jobs: wC };
+  });
+}
+
+// Render helpers
+function renderTiers(tiers, totalJobs) {
+  return tiers.map(t => `<div class="tier-row">
+    <div class="tier-color" style="background:${t.color}"></div>
+    <span class="tier-name">${t.label}</span>
+    <span class="tier-jobs">${formatNumber(t.jobs)}</span>
+    <span class="tier-pct">${totalJobs > 0 ? (t.jobs / totalJobs * 100).toFixed(0) : 0}%</span>
+  </div>`).join("");
+}
+
+function renderHbars(items) {
+  return items.map(it => `<div class="hbar-row">
+    <span class="hbar-label">${it.label}</span>
+    <div class="hbar-track"><div class="hbar-fill" style="width:${it.pct}%;background:${it.color}"></div></div>
+    <span class="hbar-val">${it.val}</span>
+  </div>`).join("");
+}
+
+// ── Layer-specific stats ────────────────────────────────────────────────
+
+function updateStats() {
+  const totalJobs = data.reduce((s, d) => s + (d.jobs || 0), 0);
+  document.getElementById("statTotalJobs").textContent = (totalJobs / 1e6).toFixed(0) + "M";
+
+  if (colorMode === "outlook") updateOutlookStats(totalJobs);
+  else if (colorMode === "pay") updatePayStats(totalJobs);
+  else if (colorMode === "education") updateEducationStats(totalJobs);
+  else updateExposureStats(totalJobs);
+}
+
+function updateOutlookStats(totalJobs) {
+  // Headline: weighted avg outlook
+  let wS = 0, wC = 0;
+  for (const d of data) { if (d.outlook != null && d.jobs) { wS += d.outlook * d.jobs; wC += d.jobs; } }
+  const avg = wC > 0 ? wS / wC : 0;
+  document.getElementById("block2").innerHTML = `<h3>Avg. outlook</h3>
+    <div class="stat-big"><span style="color:${outlookColor(avg, 1)}">${avg > 0 ? "+" : ""}${avg.toFixed(1)}%</span></div>
+    <div class="stat-label">job-weighted</div>`;
+
+  // Histogram: jobs by outlook bucket
+  const buckets = [
+    { lo: -Infinity, hi: -1, mid: -5 }, { lo: 0, hi: 2, mid: 1 }, { lo: 3, hi: 5, mid: 4 },
+    { lo: 6, hi: 8, mid: 7 }, { lo: 9, hi: 14, mid: 11 }, { lo: 15, hi: Infinity, mid: 20 },
+  ];
+  const histJobs = buckets.map(() => 0);
+  for (const d of data) { if (d.outlook != null && d.jobs) { const i = buckets.findIndex(b => d.outlook >= b.lo && d.outlook <= b.hi); if (i >= 0) histJobs[i] += d.jobs; } }
+  const maxH = Math.max(...histJobs);
+  document.getElementById("block3").innerHTML = `<h3>Jobs by outlook</h3>
+    <div class="histogram">${histJobs.map((c, i) => `<div class="bar" style="height:${Math.max(2, maxH > 0 ? c / maxH * 100 : 0)}%;background:${outlookColor(buckets[i].mid, 0.7)}"></div>`).join("")}</div>
+    <div class="hist-labels"><span>&lt;0%</span><span>5%</span><span>15%+</span></div>`;
+
+  // Tier breakdown
+  const tiers = OUTLOOK_TIERS.map(t => {
+    let jobs = 0;
+    for (const d of data) { if (d.outlook != null && d.jobs && d.outlook >= t.min && d.outlook <= t.max) jobs += d.jobs; }
+    return { ...t, jobs, color: outlookColor((t.min === -Infinity ? -8 : t.max === Infinity ? 20 : (t.min + t.max) / 2), 1) };
+  });
+  document.getElementById("block4").innerHTML = `<h3>Outlook tiers</h3><div class="tier-bar">${renderTiers(tiers, totalJobs)}</div>`;
+
+  // Cross: outlook by pay
+  const byPay = weightedAvgByGroups(PAY_BANDS, (d, g) => d.pay != null && d.pay >= g.min && d.pay < g.max, d => d.outlook);
+  document.getElementById("block5").innerHTML = `<h3>Outlook by pay</h3><div class="hbar-chart">${renderHbars(byPay.map(g => ({
+    label: g.label, val: (g.avg > 0 ? "+" : "") + g.avg.toFixed(1) + "%",
+    pct: Math.max(0, Math.min(100, (g.avg + 10) / 30 * 100)), color: outlookColor(g.avg, 0.8)
+  })))}</div>`;
+
+  // Cross: outlook by education
+  const byEdu = weightedAvgByGroups(EDU_GROUPS, (d, g) => g.match.includes(d.education), d => d.outlook);
+  document.getElementById("block6").innerHTML = `<h3>Outlook by education</h3><div class="hbar-chart">${renderHbars(byEdu.map(g => ({
+    label: g.label, val: (g.avg > 0 ? "+" : "") + g.avg.toFixed(1) + "%",
+    pct: Math.max(0, Math.min(100, (g.avg + 10) / 30 * 100)), color: outlookColor(g.avg, 0.8)
+  })))}</div>`;
+
+  // Impact: declining jobs
+  let declining = 0;
+  for (const d of data) { if (d.outlook != null && d.outlook < 0 && d.jobs) declining += d.jobs; }
+  document.getElementById("block7").innerHTML = `<h3>Declining jobs</h3>
+    <div class="stat-big" style="color:${outlookColor(-5, 1)}">${(declining / 1e6).toFixed(1)}M</div>
+    <div class="stat-label">negative outlook</div>`;
+
+  // Impact: growing jobs
+  let growing = 0;
+  for (const d of data) { if (d.outlook != null && d.outlook > 0 && d.jobs) growing += d.jobs; }
+  document.getElementById("block8").innerHTML = `<h3>Growing jobs</h3>
+    <div class="stat-big" style="color:${outlookColor(10, 1)}">${(growing / 1e6).toFixed(1)}M</div>
+    <div class="stat-label">positive outlook</div>`;
+}
+
+function updatePayStats(totalJobs) {
+  let wS = 0, wC = 0;
+  for (const d of data) { if (d.pay != null && d.jobs) { wS += d.pay * d.jobs; wC += d.jobs; } }
+  const avg = wC > 0 ? wS / wC : 0;
+  document.getElementById("block2").innerHTML = `<h3>Avg. pay</h3>
+    <div class="stat-big"><span style="color:${payColor(avg, 1)}">$${Math.round(avg / 1000)}K</span></div>
+    <div class="stat-label">job-weighted</div>`;
+
+  // Histogram
+  const buckets = [
+    { lo: 0, hi: 30000, mid: 25000 }, { lo: 30000, hi: 40000, mid: 35000 }, { lo: 40000, hi: 55000, mid: 47000 },
+    { lo: 55000, hi: 75000, mid: 65000 }, { lo: 75000, hi: 100000, mid: 87000 }, { lo: 100000, hi: Infinity, mid: 130000 },
+  ];
+  const histJobs = buckets.map(() => 0);
+  for (const d of data) { if (d.pay != null && d.jobs) { const i = buckets.findIndex(b => d.pay >= b.lo && d.pay < b.hi); if (i >= 0) histJobs[i] += d.jobs; } }
+  const maxH = Math.max(...histJobs);
+  document.getElementById("block3").innerHTML = `<h3>Jobs by pay</h3>
+    <div class="histogram">${histJobs.map((c, i) => `<div class="bar" style="height:${Math.max(2, maxH > 0 ? c / maxH * 100 : 0)}%;background:${payColor(buckets[i].mid, 0.7)}"></div>`).join("")}</div>
+    <div class="hist-labels"><span>$30K</span><span>$65K</span><span>$100K+</span></div>`;
+
+  // Tiers
+  const tiers = PAY_BANDS.map(t => {
+    let jobs = 0;
+    for (const d of data) { if (d.pay != null && d.jobs && d.pay >= t.min && d.pay < t.max) jobs += d.jobs; }
+    return { ...t, label: t.label, jobs, color: payColor(t.max === Infinity ? 130000 : (t.min + t.max) / 2, 1) };
+  });
+  document.getElementById("block4").innerHTML = `<h3>Pay tiers</h3><div class="tier-bar">${renderTiers(tiers, totalJobs)}</div>`;
+
+  // Cross: pay by education
+  const byEdu = weightedAvgByGroups(EDU_GROUPS, (d, g) => g.match.includes(d.education), d => d.pay);
+  document.getElementById("block5").innerHTML = `<h3>Pay by education</h3><div class="hbar-chart">${renderHbars(byEdu.map(g => ({
+    label: g.label, val: "$" + Math.round(g.avg / 1000) + "K",
+    pct: Math.max(0, Math.min(100, (Math.log(Math.max(25000, g.avg)) - Math.log(25000)) / (Math.log(250000) - Math.log(25000)) * 100)),
+    color: payColor(g.avg, 0.8)
+  })))}</div>`;
+
+  // Cross: pay by outlook tier
+  const byOl = weightedAvgByGroups(OUTLOOK_TIERS, (d, g) => d.outlook != null && d.outlook >= g.min && d.outlook <= g.max, d => d.pay);
+  document.getElementById("block6").innerHTML = `<h3>Pay by outlook</h3><div class="hbar-chart">${renderHbars(byOl.map(g => ({
+    label: g.label.replace(/ \(.*/, ""), val: "$" + Math.round(g.avg / 1000) + "K",
+    pct: Math.max(0, Math.min(100, (Math.log(Math.max(25000, g.avg)) - Math.log(25000)) / (Math.log(250000) - Math.log(25000)) * 100)),
+    color: payColor(g.avg, 0.8)
+  })))}</div>`;
+
+  // Impact: total wages
+  let totalWages = 0;
+  for (const d of data) { if (d.pay != null && d.jobs) totalWages += d.pay * d.jobs; }
+  document.getElementById("block7").innerHTML = `<h3>Total wages</h3>
+    <div class="stat-big">$${(totalWages / 1e12).toFixed(1)}T</div>
+    <div class="stat-label">annual</div>`;
+  document.getElementById("block8").innerHTML = "";
+}
+
+function updateEducationStats(totalJobs) {
+  // Headline: % Bachelor's+
+  let bsJobs = 0;
+  for (const d of data) {
+    if (d.jobs && ["Bachelor's degree", "Master's degree", "Doctoral or professional degree"].includes(d.education)) bsJobs += d.jobs;
+  }
+  document.getElementById("block2").innerHTML = `<h3>Bachelor's+</h3>
+    <div class="stat-big"><span style="color:${eduColor(5, 1)}">${(bsJobs / totalJobs * 100).toFixed(0)}%</span></div>
+    <div class="stat-label">of all jobs</div>`;
+
+  // Histogram: jobs by education group
+  const groups = EDU_GROUPS.map((g, i) => {
+    let jobs = 0;
+    for (const d of data) { if (d.jobs && g.match.includes(d.education)) jobs += d.jobs; }
+    return { ...g, jobs, idx: i };
+  });
+  const maxH = Math.max(...groups.map(g => g.jobs));
+  document.getElementById("block3").innerHTML = `<h3>Jobs by education</h3>
+    <div class="histogram">${groups.map(g => `<div class="bar" style="height:${Math.max(2, maxH > 0 ? g.jobs / maxH * 100 : 0)}%;background:${eduColor(g.idx * 2, 0.7)}"></div>`).join("")}</div>
+    <div class="hist-labels"><span>HS</span><span>BS</span><span>PhD</span></div>`;
+
+  // Tier breakdown (same groups with counts)
+  const tiers = groups.map((g, i) => ({ label: g.label, jobs: g.jobs, color: eduColor(i * 2, 1) }));
+  document.getElementById("block4").innerHTML = `<h3>Education tiers</h3><div class="tier-bar">${renderTiers(tiers, totalJobs)}</div>`;
+
+  // Cross: avg pay by education
+  const payByEdu = weightedAvgByGroups(EDU_GROUPS, (d, g) => g.match.includes(d.education), d => d.pay);
+  document.getElementById("block5").innerHTML = `<h3>Avg pay by education</h3><div class="hbar-chart">${renderHbars(payByEdu.map(g => ({
+    label: g.label, val: "$" + Math.round(g.avg / 1000) + "K",
+    pct: Math.max(0, Math.min(100, (Math.log(Math.max(25000, g.avg)) - Math.log(25000)) / (Math.log(250000) - Math.log(25000)) * 100)),
+    color: payColor(g.avg, 0.8)
+  })))}</div>`;
+
+  // Cross: avg outlook by education
+  const olByEdu = weightedAvgByGroups(EDU_GROUPS, (d, g) => g.match.includes(d.education), d => d.outlook);
+  document.getElementById("block6").innerHTML = `<h3>Avg outlook by education</h3><div class="hbar-chart">${renderHbars(olByEdu.map(g => ({
+    label: g.label, val: (g.avg > 0 ? "+" : "") + g.avg.toFixed(1) + "%",
+    pct: Math.max(0, Math.min(100, (g.avg + 10) / 30 * 100)), color: outlookColor(g.avg, 0.8)
+  })))}</div>`;
+
+  // Impact: jobs with no formal degree
+  let noDeg = 0;
+  for (const d of data) {
+    if (d.jobs && ["No formal educational credential", "High school diploma or equivalent"].includes(d.education)) noDeg += d.jobs;
+  }
+  document.getElementById("block7").innerHTML = `<h3>No degree / HS</h3>
+    <div class="stat-big">${(noDeg / 1e6).toFixed(1)}M</div>
+    <div class="stat-label">jobs, no degree required</div>`;
+  document.getElementById("block8").innerHTML = "";
+}
+
+function updateExposureStats(totalJobs) {
+  let wS = 0, wC = 0;
+  for (const d of data) { if (d.exposure != null && d.jobs) { wS += d.exposure * d.jobs; wC += d.jobs; } }
+  const avg = wC > 0 ? wS / wC : 0;
+  document.getElementById("block2").innerHTML = `<h3>Avg. exposure</h3>
+    <div class="stat-big"><span style="color:${exposureColor(avg, 1)}">${avg.toFixed(1)}</span></div>
+    <div class="stat-label">job-weighted, 0\u201310</div>`;
+
+  // Histogram
+  const histogram = new Array(11).fill(0);
+  for (const d of data) { if (d.exposure != null && d.jobs) histogram[d.exposure] += d.jobs; }
+  const maxH = Math.max(...histogram);
+  document.getElementById("block3").innerHTML = `<h3>Jobs by exposure</h3>
+    <div class="histogram">${histogram.map((c, i) => `<div class="bar" style="height:${Math.max(2, maxH > 0 ? c / maxH * 100 : 0)}%;background:${exposureColor(i, 0.7)}"></div>`).join("")}</div>
+    <div class="hist-labels"><span>0</span><span>5</span><span>10</span></div>`;
+
+  // Tier breakdown
+  const tierDefs = [
+    { label: "Minimal (0\u20131)", lo: 0, hi: 1, mid: 0.5 },
+    { label: "Low (2\u20133)", lo: 2, hi: 3, mid: 2.5 },
+    { label: "Moderate (4\u20135)", lo: 4, hi: 5, mid: 4.5 },
+    { label: "High (6\u20137)", lo: 6, hi: 7, mid: 6.5 },
+    { label: "Very high (8\u201310)", lo: 8, hi: 10, mid: 9 },
+  ];
+  const tiers = tierDefs.map(t => {
+    let jobs = 0;
+    for (const d of data) { if (d.exposure != null && d.jobs && d.exposure >= t.lo && d.exposure <= t.hi) jobs += d.jobs; }
+    return { ...t, jobs, color: exposureColor(t.mid, 1) };
+  });
+  document.getElementById("block4").innerHTML = `<h3>Exposure tiers</h3><div class="tier-bar">${renderTiers(tiers, totalJobs)}</div>`;
+
+  // Cross: exposure by pay
+  const byPay = weightedAvgByGroups(PAY_BANDS, (d, g) => d.pay != null && d.pay >= g.min && d.pay < g.max, d => d.exposure);
+  document.getElementById("block5").innerHTML = `<h3>Exposure by pay</h3><div class="hbar-chart">${renderHbars(byPay.map(g => ({
+    label: g.label, val: g.avg.toFixed(1), pct: g.avg / 10 * 100, color: exposureColor(g.avg, 0.8)
+  })))}</div>`;
+
+  // Cross: exposure by education
+  const byEdu = weightedAvgByGroups(EDU_GROUPS, (d, g) => g.match.includes(d.education), d => d.exposure);
+  document.getElementById("block6").innerHTML = `<h3>Exposure by education</h3><div class="hbar-chart">${renderHbars(byEdu.map(g => ({
+    label: g.label, val: g.avg.toFixed(1), pct: g.avg / 10 * 100, color: exposureColor(g.avg, 0.8)
+  })))}</div>`;
+
+  // Impact: wages exposed
+  let wagesExposed = 0;
+  for (const d of data) { if (d.exposure != null && d.exposure >= 7 && d.jobs && d.pay) wagesExposed += d.jobs * d.pay; }
+  document.getElementById("block7").innerHTML = `<h3>Wages exposed</h3>
+    <div class="stat-big" style="color:${exposureColor(8, 1)}">$${(wagesExposed / 1e12).toFixed(1)}T</div>
+    <div class="stat-label">annual, in jobs scoring 7+</div>`;
+  document.getElementById("block8").innerHTML = "";
+}
+
+// ── Events ─────────────────────────────────────────────────────────────
+
+canvas.addEventListener("mousemove", (e) => {
+  const hit = hitTest(e.clientX, e.clientY);
+  if (hit !== hovered) { hovered = hit; draw(); }
+  if (hovered) { showTooltip(hovered, e.clientX, e.clientY); canvas.style.cursor = "pointer"; }
+  else { hideTooltip(); canvas.style.cursor = "default"; }
+});
+canvas.addEventListener("click", (e) => { const hit = hitTest(e.clientX, e.clientY); if (hit && hit.url) window.open(hit.url, "_blank"); });
+canvas.addEventListener("mouseleave", () => { hovered = null; hideTooltip(); draw(); });
+function resize() { dpr = window.devicePixelRatio || 1; layout(); draw(); }
+
+// ── Legend gradient ────────────────────────────────────────────────────
+
+const LEGEND_CONFIG = {
+  exposure:  { low: "Low", high: "High" },
+  outlook:   { low: "Declining", high: "Growing" },
+  pay:       { low: "$25K", high: "$250K" },
+  education: { low: "No degree", high: "Doctoral" },
+};
+
+function drawGradientLegend() {
+  const c = document.getElementById("gradientLegend");
+  const gctx = c.getContext("2d");
+  for (let x = 0; x < 80; x++) {
+    const t = x / 79;
+    gctx.fillStyle = colorMode === "exposure" ? greenRedCSS(t, 1) : greenRedCSS(1 - t, 1);
+    gctx.fillRect(x, 0, 1, 8);
+  }
+  const cfg = LEGEND_CONFIG[colorMode];
+  document.getElementById("legendLow").textContent = cfg.low;
+  document.getElementById("legendHigh").textContent = cfg.high;
+}
+
+// ── View toggle ─────────────────────────────────────────────────────
+
+document.getElementById("viewToggle").addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn || !btn.dataset.view) return;
+  currentView = btn.dataset.view;
+  document.querySelectorAll("#viewToggle button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  if (currentView === "treemap") {
+    document.getElementById("canvas").style.display = "block";
+    document.getElementById("tableView").style.display = "none";
+    resize();
+  } else {
+    document.getElementById("canvas").style.display = "none";
+    document.getElementById("tableView").style.display = "block";
+    renderTable();
+  }
+});
+
+function renderTable() {
+  const sym = COUNTRY_CONFIG[currentCountry].currency;
+  let filtered = data;
+  if (searchQuery) {
+    filtered = data.filter(d => d.title.toLowerCase().includes(searchQuery) || (d.category && d.category.toLowerCase().includes(searchQuery)));
+  }
+
+  // Sort
+  const sorted = [...filtered].sort((a, b) => {
+    let av = a[tableSortCol], bv = b[tableSortCol];
+    if (av == null) av = -Infinity;
+    if (bv == null) bv = -Infinity;
+    if (typeof av === "string") return tableSortDir === "asc" ? av.localeCompare(bv) : bv.localeCompare(av);
+    return tableSortDir === "asc" ? av - bv : bv - av;
+  });
+
+  const cols = [
+    { key: "title", label: "Occupation", cls: "col-title" },
+    { key: "category", label: "Category", cls: "" },
+    { key: "pay", label: `Pay (${sym})`, cls: "col-num" },
+    { key: "jobs", label: "Jobs", cls: "col-num" },
+    { key: "outlook", label: "Outlook", cls: "col-num" },
+    { key: "exposure", label: "AI Exp.", cls: "col-num" },
+  ];
+
+  let html = "<table><thead><tr>";
+  for (const col of cols) {
+    const sortCls = tableSortCol === col.key ? (tableSortDir === "asc" ? "sorted-asc" : "sorted-desc") : "";
+    html += `<th data-col="${col.key}" class="${sortCls}">${col.label}</th>`;
+  }
+  html += "</tr></thead><tbody>";
+
+  for (const d of sorted) {
+    const payStr = d.pay != null ? sym + d.pay.toLocaleString() : "\u2014";
+    const jobsStr = d.jobs != null ? d.jobs.toLocaleString() : "\u2014";
+    const outlookStr = d.outlook != null ? (d.outlook > 0 ? "+" : "") + d.outlook + "%" : "\u2014";
+    let expStr = "\u2014";
+    if (d.exposure != null) {
+      const color = exposureColor(d.exposure, 1);
+      expStr = `<span class="exposure-badge" style="background:${exposureColor(d.exposure, 0.2)};color:${color}">${d.exposure}/10</span>`;
+    }
+    html += `<tr>
+      <td class="col-title">${d.title}</td>
+      <td>${d.category || "\u2014"}</td>
+      <td class="col-num">${payStr}</td>
+      <td class="col-num">${jobsStr}</td>
+      <td class="col-num">${outlookStr}</td>
+      <td class="col-num">${expStr}</td>
+    </tr>`;
+  }
+  html += "</tbody></table>";
+
+  const el = document.getElementById("tableView");
+  el.innerHTML = html;
+
+  // Sort on header click
+  el.querySelectorAll("th").forEach(th => {
+    th.addEventListener("click", () => {
+      const col = th.dataset.col;
+      if (tableSortCol === col) {
+        tableSortDir = tableSortDir === "asc" ? "desc" : "asc";
+      } else {
+        tableSortCol = col;
+        tableSortDir = col === "title" || col === "category" ? "asc" : "desc";
+      }
+      renderTable();
+    });
+  });
+}
+
+// ── Country toggle ───────────────────────────────────────────────────
+
+document.getElementById("countryToggle").addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn || !btn.dataset.country) return;
+  const country = btn.dataset.country;
+  if (country === currentCountry) return;
+  currentCountry = country;
+  document.querySelectorAll("#countryToggle button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+
+  // Update subtitle
+  document.getElementById("subtitleText").textContent = COUNTRY_CONFIG[country].subtitle;
+
+  // Update available layers
+  const layers = COUNTRY_CONFIG[country].layers;
+  document.querySelectorAll("#colorToggle button").forEach(b => {
+    b.style.display = layers.includes(b.dataset.mode) ? "" : "none";
+  });
+  if (!layers.includes(colorMode)) {
+    colorMode = layers[0];
+    document.querySelectorAll("#colorToggle button").forEach(b => b.classList.remove("active"));
+    document.querySelector(`#colorToggle button[data-mode="${colorMode}"]`).classList.add("active");
+  }
+
+  writeHash();
+  loadCountryData(country);
+});
+
+function loadCountryData(country) {
+  const cfg = COUNTRY_CONFIG[country];
+  fetch(cfg.file)
+    .then(r => r.json())
+    .then(d => {
+      data = d;
+      updateStats();
+      drawGradientLegend();
+      if (currentView === "treemap") resize();
+      else renderTable();
+    })
+    .catch(err => {
+      console.warn(`Could not load ${cfg.file}:`, err);
+      data = [];
+      rects = [];
+      if (currentView === "treemap") draw();
+      else renderTable();
+    });
+}
+
+// ── Layer toggle ─────────────────────────────────────────────────────
+
+document.getElementById("colorToggle").addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn || !btn.dataset.mode) return;
+  colorMode = btn.dataset.mode;
+  document.querySelectorAll("#colorToggle button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  writeHash();
+  updateStats();
+  drawGradientLegend();
+  draw();
+  requestAnimationFrame(resize);
+});
+
+// ── URL hash state ─────────────────────────────────────────────────────
+
+function readHash() {
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  const country = params.get("country");
+  const layer = params.get("layer");
+  const search = params.get("q");
+
+  if (country && COUNTRY_CONFIG[country]) {
+    currentCountry = country;
+    document.querySelectorAll("#countryToggle button").forEach(b => b.classList.remove("active"));
+    const btn = document.querySelector(`#countryToggle button[data-country="${country}"]`);
+    if (btn) btn.classList.add("active");
+    document.getElementById("subtitleText").textContent = COUNTRY_CONFIG[country].subtitle;
+    const layers = COUNTRY_CONFIG[country].layers;
+    document.querySelectorAll("#colorToggle button").forEach(b => {
+      b.style.display = layers.includes(b.dataset.mode) ? "" : "none";
+    });
+  }
+
+  const layers = COUNTRY_CONFIG[currentCountry].layers;
+  if (layer && layers.includes(layer)) {
+    colorMode = layer;
+  } else if (!layers.includes(colorMode)) {
+    colorMode = layers[0];
+  }
+  document.querySelectorAll("#colorToggle button").forEach(b => b.classList.remove("active"));
+  const activeBtn = document.querySelector(`#colorToggle button[data-mode="${colorMode}"]`);
+  if (activeBtn) activeBtn.classList.add("active");
+
+  if (search) {
+    searchQuery = search;
+    document.getElementById("searchInput").value = search;
+  }
+}
+
+function writeHash() {
+  const params = new URLSearchParams();
+  if (currentCountry !== "us") params.set("country", currentCountry);
+  if (colorMode !== "outlook") params.set("layer", colorMode);
+  if (searchQuery) params.set("q", searchQuery);
+  const hash = params.toString();
+  history.replaceState(null, "", hash ? "#" + hash : window.location.pathname);
+}
+
+// ── Load ───────────────────────────────────────────────────────────────
+
+readHash();
+loadCountryData(currentCountry);
+
+window.addEventListener("resize", resize);
+window.addEventListener("hashchange", () => { readHash(); loadCountryData(currentCountry); });
+document.getElementById("searchInput").addEventListener("input", (e) => {
+  searchQuery = e.target.value.toLowerCase().trim();
+  writeHash();
+  if (currentView === "treemap") draw();
+  else renderTable();
+});
+</script>
+</body>
+</html>
